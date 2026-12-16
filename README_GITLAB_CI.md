@@ -246,9 +246,9 @@ SCHEMATHESIS_INCLUDE_OPERATION_ID=createProduct
 
 Job `version:auto`:
 
-- проверяет обратную совместимость с помощью `oasdiff`:
-  - генерирует `breaking-changes.json` и `breaking-changes.md`;
-  - если есть breaking changes, поднимает MAJOR версию, иначе MINOR;
+- Проверяет заголовки коммитов после последнего тега:
+  - Заголовок, который начинается с `feat!: `, `fix!: ` или `docs!: ` и содержит описание, даёт MAJOR версию
+  - Во всех остальных случаях выбирается MINOR версия
 - использует `standard-version` с конфигурацией из `.versionrc.json`:
   - формат версии semver `MAJOR.MINOR.PATCH` (пример: `1.2.0`);
   - читает Conventional Commits (`feat`, `fix`, `docs`, `feat!`);

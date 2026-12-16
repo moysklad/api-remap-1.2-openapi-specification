@@ -1,7 +1,6 @@
 version:auto:
   extends:
     - .openapitools-image
-    - .npm-cache
   stage: version
   variables:
     GIT_DEPTH: "0"
@@ -38,47 +37,12 @@ version:auto:
     # В CI репозиторий в состоянии detached HEAD — создаём локальную ветку, чтобы push сработал
     - git checkout -B "$CI_COMMIT_REF_NAME"
   script:
-    - npm ci
-    - npm run bundle
-    - npm run bundle-json
     - |
-      # Собираем предыдущую спецификацию из дерева тега (worktree + bundle).
       LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+      RANGE="${LAST_TAG:+$LAST_TAG..}HEAD"
+      COMMIT_SUBJECTS=$(git log --format=%s "$RANGE" --)
       RELEASE_TYPE="minor"
-      OPENAPI_PREV=""
-      if [ -n "$LAST_TAG" ]; then
-        set +e
-        PREV_DIR="/tmp/prev-$CI_PIPELINE_ID-$CI_JOB_ID"
-        git worktree add "$PREV_DIR" "$LAST_TAG" 2>/dev/null
-        if [ $? -eq 0 ]; then
-          ( cd "$PREV_DIR" && npm ci && npm run bundle && npm run bundle-json ) 2>/dev/null
-          if [ -f "$PREV_DIR/dist/openapi.yaml" ]; then
-            cp "$PREV_DIR/dist/openapi.yaml" openapi-prev.yaml
-            OPENAPI_PREV="openapi-prev.yaml"
-          fi
-          git worktree remove "$PREV_DIR" --force 2>/dev/null || true
-        fi
-        set -e
-      fi
-    - |
-      if [ -n "$OPENAPI_PREV" ] && [ -f "$OPENAPI_PREV" ]; then
-        echo "Comparing with bundled spec from tag $LAST_TAG"
-        oasdiff breaking "$OPENAPI_PREV" dist/openapi.yaml --format json > breaking-changes.json || true
-        oasdiff changelog "$OPENAPI_PREV" dist/openapi.yaml --format markdown > breaking-changes.md || true
-        JQ_BREAKING_LEN=""
-        if [ -s breaking-changes.json ] && command -v jq >/dev/null 2>&1; then
-          JQ_BREAKING_LEN=$(jq '.breaking | length' breaking-changes.json 2>/dev/null || echo "jq_error")
-          if [ "$JQ_BREAKING_LEN" != "jq_error" ] && [ "${JQ_BREAKING_LEN:-0}" -gt 0 ]; then
-            RELEASE_TYPE="major"
-            echo "Breaking changes detected by oasdiff"
-          fi
-        fi
-      else
-        echo "No existing tag or could not build prev spec from tag"
-      fi
-    - |
-      COMMIT_SUBJECTS=$(git log --format=%s "${LAST_TAG:+$LAST_TAG..}HEAD" --)
-      if printf '%s\n' "$COMMIT_SUBJECTS" | grep -E '^(feat|fix|docs)!: .+' >/dev/null; then
+      if printf '%s\n' "$COMMIT_SUBJECTS" | grep -E '^(feat|fix|docs)!: [[:space:]]*[^[:space:]]' >/dev/null; then
         RELEASE_TYPE="major"
         echo "Breaking change declared with ! in a commit subject"
       fi
@@ -88,15 +52,6 @@ version:auto:
       NEW_VERSION=$(node -p "require('./package.json').version")
       NEW_TAG="$NEW_VERSION"
       echo "New version: $NEW_VERSION, tag: $NEW_TAG"
-    - |
-      # Определяем предыдущий тег (если был) для диапазона коммитов
-      LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-      if [ -n "$LAST_TAG" ]; then
-        RANGE="$LAST_TAG..HEAD"
-      else
-        RANGE="HEAD"
-      fi
-
     - echo "Generating CHANGELOG block for $NEW_TAG from range $RANGE"
     - TMP_CHANGELOG=$(mktemp)
     - TAG_MSG_FILE=$(mktemp)
@@ -152,6 +107,4 @@ version:auto:
     paths:
       - dist/
       - CHANGELOG.md
-      - breaking-changes.md
-      - breaking-changes.json
     expire_in: 1 week
