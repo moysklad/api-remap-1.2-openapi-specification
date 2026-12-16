@@ -3,6 +3,8 @@ version:auto:
     - .openapitools-image
     - .npm-cache
   stage: version
+  variables:
+    GIT_DEPTH: "0"
   needs:
     - job: bundle-openapi
       artifacts: true
@@ -68,13 +70,17 @@ version:auto:
           JQ_BREAKING_LEN=$(jq '.breaking | length' breaking-changes.json 2>/dev/null || echo "jq_error")
           if [ "$JQ_BREAKING_LEN" != "jq_error" ] && [ "${JQ_BREAKING_LEN:-0}" -gt 0 ]; then
             RELEASE_TYPE="major"
-            echo "Breaking changes detected, will bump MAJOR version"
-          else
-            echo "No breaking changes, will bump MINOR version"
+            echo "Breaking changes detected by oasdiff"
           fi
         fi
       else
-        echo "No existing tag or could not build prev spec from tag, starting from 0.y.0 (MINOR)."
+        echo "No existing tag or could not build prev spec from tag"
+      fi
+    - |
+      COMMIT_SUBJECTS=$(git log --format=%s "${LAST_TAG:+$LAST_TAG..}HEAD" --)
+      if printf '%s\n' "$COMMIT_SUBJECTS" | grep -E '^(feat|fix|docs)!: .+' >/dev/null; then
+        RELEASE_TYPE="major"
+        echo "Breaking change declared with ! in a commit subject"
       fi
     - standard-version --release-as "$RELEASE_TYPE"
     - |
