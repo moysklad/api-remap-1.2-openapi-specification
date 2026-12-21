@@ -30,7 +30,7 @@ x-entity-static-builder:
   type: "customerorderposition"
 ```
 
-Пример со `entityTypeParams` — `storeBalance.yaml`.
+Пример со `entityTypeParams` — `storeBalance.yaml`
 
 
 ## x-agent-reference

@@ -28,7 +28,7 @@ Modular OpenAPI 3.0.3 specification for MoySklad JSON API 1.2 with automated SDK
 - **Custom schema helper generation:** `x-entity-static-builder` is consumed by PHP/Java/Python templates to generate `createWithMeta(...)` / `create_with_meta(...)`
 - **Testing:** PHPUnit (PHP golden + smoke via openapi-mock), pytest (Python golden), Maven Surefire (Java golden + smoke), `node:test` + `tsc` (TypeScript golden), Schemathesis (contract)
 - **`x-location-response`** (`printLabels`, `exportCustomerOrder`): payload in `Location`, empty body. All SDKs disable redirects per request and return `LocationResponse` (`statusCode`, `location`) instead of `void`.
-- **Versioning:** `standard-version` + `oasdiff` (breaking change detection); tag format `MAJOR.MINOR.PATCH` (semver)
+- **Versioning:** `standard-version` with release type selected from commit subjects. Tags use `MAJOR.MINOR.PATCH` (semver).
 - **Runtime:** Node.js v24.0.1, npm; Docker + Docker Compose for local reproducibility
 - **CI:** GitLab CI/CD (`.gitlab-ci.yml` + included files under `gitlab/`)
 
@@ -140,7 +140,7 @@ Legacy stages (`prepare`, `deploy-for-space`, `create-user`, `build`, `delete-sp
 
 ## Versioning
 
-- `version:auto` runs on master: detects breaking changes via `oasdiff`, bumps MAJOR or MINOR accordingly.
+- `version:auto` runs on pushes to `master`. A commit subject after the latest tag starting with `feat!: `, `fix!: `, or `docs!: ` and followed by a description triggers a MAJOR bump. Otherwise it bumps MINOR. With no tag, it checks the full history.
 - Tag format: `MAJOR.MINOR.PATCH` (semver, e.g. `1.2.0`).
 - CHANGELOG block is generated from Conventional Commits (`feat`, `fix`, `docs`, `feat!`); if none found, `* технические изменения` is used.
 - Annotated tag message = CHANGELOG block for that version.

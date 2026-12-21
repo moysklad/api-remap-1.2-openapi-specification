@@ -45,7 +45,7 @@ metadata:
 spec:
   type: library
   system: sdk
-  lifecycle: experimental
+  lifecycle: production
   owner: group:default/team-api
 
 ---
@@ -65,7 +65,7 @@ metadata:
 spec:
   type: library
   system: sdk
-  lifecycle: experimental
+  lifecycle: production
   owner: group:default/team-api
 
 ---
@@ -85,7 +85,7 @@ metadata:
 spec:
   type: library
   system: sdk
-  lifecycle: experimental
+  lifecycle: production
   owner: group:default/team-api
 
 ---
@@ -105,7 +105,7 @@ metadata:
 spec:
   type: library
   system: sdk
-  lifecycle: experimental
+  lifecycle: production
   owner: group:default/team-api
 
 
